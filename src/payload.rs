@@ -8,7 +8,7 @@
 
 use crate::bits::{read_bit, write_bit};
 use crate::convolution::{self, Viterbi};
-use crate::{CALLSIGN_LEN, Callsign, Frame, crc};
+use crate::{CALLSIGN_LEN, Callsign, Dt, Frame, crc};
 
 /// Position of each of the 180 bit pairs in a 45-byte DT block.
 pub(crate) const INTERLEAVE_TABLE_9_20: [usize; 180] = {
@@ -22,7 +22,6 @@ pub(crate) const INTERLEAVE_TABLE_9_20: [usize; 180] = {
 };
 
 /// Position of each of the 100 bit pairs in a 25-byte block.
-#[allow(dead_code)] // used by the VD-mode functions
 pub(crate) const INTERLEAVE_TABLE_5_20: [usize; 100] = {
     let mut t = [0usize; 100];
     let mut i = 0;
@@ -146,4 +145,93 @@ pub fn read_header(frame: &Frame) -> Option<HeaderData> {
         downlink,
         uplink,
     })
+}
+
+/// Writes the V/D mode 1 data channel (20 bytes); same layout as FR DT1.
+pub fn write_vd1_dch(frame: &mut Frame, dt: &[u8; 20]) {
+    write_dt(frame, dt, 0);
+}
+
+/// Reads the V/D mode 1 data channel; `None` if its CRC fails.
+pub fn read_vd1_dch(frame: &Frame) -> Option<[u8; 20]> {
+    read_dt(frame, 0)
+}
+
+/// Writes the V/D mode 2 data channel (10 bytes: one callsign).
+pub fn write_vd2_dch(frame: &mut Frame, dt: &[u8; 10]) {
+    let mut data = [0u8; 13];
+    for (o, (d, w)) in data.iter_mut().zip(dt.iter().zip(&WHITENING_DATA)) {
+        *o = d ^ w;
+    }
+    crc::add_ccitt16(&mut data[..12]);
+
+    let mut convolved = [0u8; 25];
+    convolution::encode(&data, &mut convolved, 100);
+
+    let mut bytes = [0u8; 25];
+    for (i, &n) in INTERLEAVE_TABLE_5_20.iter().enumerate() {
+        write_bit(&mut bytes, n, read_bit(&convolved, 2 * i));
+        write_bit(&mut bytes, n + 1, read_bit(&convolved, 2 * i + 1));
+    }
+
+    let payload = frame.payload_mut();
+    for i in 0..5 {
+        payload[i * 18..i * 18 + 5].copy_from_slice(&bytes[i * 5..i * 5 + 5]);
+    }
+}
+
+/// Reads the V/D mode 2 data channel; `None` if its CRC fails.
+pub fn read_vd2_dch(frame: &Frame) -> Option<[u8; 10]> {
+    let payload = frame.payload();
+    let mut dch = [0u8; 25];
+    for i in 0..5 {
+        dch[i * 5..i * 5 + 5].copy_from_slice(&payload[i * 18..i * 18 + 5]);
+    }
+
+    let mut v = Viterbi::new();
+    for &n in &INTERLEAVE_TABLE_5_20 {
+        v.decode(read_bit(&dch, n) as u8, read_bit(&dch, n + 1) as u8);
+    }
+    let mut out = [0u8; 13];
+    v.chainback(&mut out, 96);
+    if !crc::check_ccitt16(&out[..12]) {
+        return None;
+    }
+    let mut dt = [0u8; 10];
+    for (o, (d, w)) in dt.iter_mut().zip(out.iter().zip(&WHITENING_DATA)) {
+        *o = d ^ w;
+    }
+    Some(dt)
+}
+
+/// What a data channel frame carries, by data type and frame number.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DchContent {
+    /// Destination callsign (V/D mode 2, FN 0).
+    Dest,
+    /// Source callsign (V/D mode 2, FN 1).
+    Source,
+    /// Downlink callsign (V/D mode 2, FN 2).
+    Downlink,
+    /// Uplink callsign (V/D mode 2, FN 3).
+    Uplink,
+    /// Destination and source callsigns (V/D mode 1, FN 0).
+    Csd1,
+    /// Downlink and uplink callsigns (V/D mode 1, FN 1).
+    DownlinkUplink,
+    /// Anything else.
+    Other,
+}
+
+/// Tells what the data channel of a frame carries.
+pub fn dch_content(dt: Dt, fn_: u8) -> DchContent {
+    match (dt, fn_) {
+        (Dt::VdMode2, 0) => DchContent::Dest,
+        (Dt::VdMode2, 1) => DchContent::Source,
+        (Dt::VdMode2, 2) => DchContent::Downlink,
+        (Dt::VdMode2, 3) => DchContent::Uplink,
+        (Dt::VdMode1, 0) => DchContent::Csd1,
+        (Dt::VdMode1, 1) => DchContent::DownlinkUplink,
+        _ => DchContent::Other,
+    }
 }
