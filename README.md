@@ -16,7 +16,7 @@ License: GPL-2.0-or-later (derived from G4KLX code).
 ## Example
 
 ```rust
-use ysf::{Callsign, Dt, Fich, Frame, Packet, payload};
+use ysf::{Callsign, Dt, Fich, Frame, YsfPacket, payload};
 
 // Build a YSFD datagram: DG-ID 5, V/D mode 2, frame number 1.
 let mut fich = Fich::from_raw([0; 4]);
@@ -26,7 +26,7 @@ fich.set_fn(1);
 let mut frame = Frame::new();
 frame.set_fich(&fich);
 let call = |s| Callsign::new(s).unwrap();
-let pkt = Packet::<ysf::NoExtension>::Data {
+let pkt = YsfPacket::Data {
     gateway: call("GATEWAY"),
     source: call("N0CALL"),
     dest: call("ALL"),
@@ -38,7 +38,7 @@ let mut buf = [0u8; 200];
 let n = pkt.write(&mut buf).unwrap();
 
 // Parse it, read the DG-ID from the FICH, rewrite the VD2 source DCH (FN 1).
-if let Packet::Data { mut frame, .. } = Packet::<ysf::NoExtension>::parse(&buf[..n]).unwrap() {
+if let YsfPacket::Data { mut frame, .. } = YsfPacket::parse(&buf[..n]).unwrap() {
     let fich = frame.fich().unwrap();
     assert_eq!(fich.dg_id(), 5);
     assert_eq!(fich.dt(), Dt::VdMode2);

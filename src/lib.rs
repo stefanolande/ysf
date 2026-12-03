@@ -24,7 +24,7 @@ pub mod payload;
 pub use callsign::{Callsign, CallsignError};
 pub use fich::{Cm, Dt, Fi, Fich, Mr};
 pub use frame::{Frame, PAYLOAD_LEN};
-pub use network::{Extension, NoExtension, Packet, ParseError, WriteError};
+pub use network::{Extension, NoExtension, Packet, ParseError, WriteError, YsfPacket};
 pub use payload::{DchContent, HeaderData};
 
 /// Length of a YSF frame in bytes.

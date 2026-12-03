@@ -1,7 +1,8 @@
 use ysf::network::*;
 use ysf::{Callsign, Extension, Frame, Packet, ParseError, WriteError};
 
-type P<'a> = Packet<'a>;
+// All plain-YSF tests go through the public alias.
+use ysf::YsfPacket as P;
 
 fn cs(s: &str) -> Callsign {
     Callsign::new(s).unwrap()

@@ -138,6 +138,12 @@ pub enum Packet<'a, E = NoExtension> {
     Ext(E),
 }
 
+/// A plain YSF packet with no extension: `Packet<'a, NoExtension>`.
+///
+/// Use it to build and parse packets with no turbofish, for example
+/// `YsfPacket::parse(buf)` or `YsfPacket::Poll { callsign }`.
+pub type YsfPacket<'a> = Packet<'a, NoExtension>;
+
 fn callsign_at(buf: &[u8], at: usize) -> Option<Callsign> {
     let b: [u8; CALLSIGN_LEN] = buf.get(at..at + CALLSIGN_LEN)?.try_into().ok()?;
     Some(Callsign::from_bytes(b))
