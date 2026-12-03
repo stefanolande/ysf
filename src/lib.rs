@@ -1,9 +1,9 @@
-//! Constants port `YSFDefines.h`.
-//!
-//! Copyright (C) 2016,2017 by Jonathan Naylor G4KLX
-//! Rust port (C) 2026 Stefano Lande
-//!
-//! SPDX-License-Identifier: GPL-2.0-or-later
+// Constants port `YSFDefines.h`.
+//
+// Copyright (C) 2015,2016,2017 by Jonathan Naylor G4KLX
+// Rust port (C) 2026 Stefano Lande
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
 #![doc = include_str!("../README.md")]
 #![no_std]
 
