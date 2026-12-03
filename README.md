@@ -7,7 +7,7 @@ License: GPL-2.0-or-later (derived from G4KLX code).
 ## Reference code (pinned)
 
 - MMDVMHost `348d65ac138162287d5987a1c2d2d09be1cb081b`
-- YSFClients: commit hash to be pinned (not needed by the fixtures; reference for the network code).
+- YSFClients `b709e418f21000ebbad0b9599ff0158a7b216137` (reference for the network code).
 
 ## Features
 
