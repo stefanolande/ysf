@@ -1,0 +1,14 @@
+[package]
+name = "ysf"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+description = "no_std port of G4KLX's YSF (Yaesu System Fusion) protocol code"
+license = "GPL-2.0-or-later"
+
+[features]
+std = []
+brandmeister = ["dep:sha2"]
+
+[dependencies]
+sha2 = { version = "0.10", default-features = false, optional = true }
