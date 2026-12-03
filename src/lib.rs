@@ -10,9 +10,11 @@ pub mod crc;
 pub mod golay;
 
 pub mod callsign;
+pub mod fich;
 pub mod frame;
 
 pub use callsign::{Callsign, CallsignError};
+pub use fich::{Cm, Dt, Fi, Fich, Mr};
 pub use frame::Frame;
 
 /// Length of a YSF frame in bytes.

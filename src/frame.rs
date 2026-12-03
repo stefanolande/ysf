@@ -31,21 +31,29 @@ impl Frame {
 
     /// The FICH bytes (bytes 5..30).
     pub fn fich_bytes(&self) -> &[u8; FICH_LEN] {
-        self.0[SYNC_LEN..SYNC_LEN + FICH_LEN].try_into().expect("fixed range")
+        self.0[SYNC_LEN..SYNC_LEN + FICH_LEN]
+            .try_into()
+            .expect("fixed range")
     }
 
     /// The FICH bytes, mutable.
     pub fn fich_bytes_mut(&mut self) -> &mut [u8; FICH_LEN] {
-        (&mut self.0[SYNC_LEN..SYNC_LEN + FICH_LEN]).try_into().expect("fixed range")
+        (&mut self.0[SYNC_LEN..SYNC_LEN + FICH_LEN])
+            .try_into()
+            .expect("fixed range")
     }
 
     /// The payload bytes (bytes 30..120).
     pub fn payload(&self) -> &[u8; PAYLOAD_LEN] {
-        self.0[SYNC_LEN + FICH_LEN..].try_into().expect("fixed range")
+        self.0[SYNC_LEN + FICH_LEN..]
+            .try_into()
+            .expect("fixed range")
     }
 
     /// The payload bytes, mutable.
     pub fn payload_mut(&mut self) -> &mut [u8; PAYLOAD_LEN] {
-        (&mut self.0[SYNC_LEN + FICH_LEN..]).try_into().expect("fixed range")
+        (&mut self.0[SYNC_LEN + FICH_LEN..])
+            .try_into()
+            .expect("fixed range")
     }
 }
