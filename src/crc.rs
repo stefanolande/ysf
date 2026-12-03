@@ -13,7 +13,11 @@ const TABLE: [u16; 256] = {
         let mut c = (i as u16) << 8;
         let mut b = 0;
         while b < 8 {
-            c = if c & 0x8000 != 0 { (c << 1) ^ 0x1021 } else { c << 1 };
+            c = if c & 0x8000 != 0 {
+                (c << 1) ^ 0x1021
+            } else {
+                c << 1
+            };
             b += 1;
         }
         t[i] = c;
