@@ -6,7 +6,11 @@
 //!
 //! SPDX-License-Identifier: GPL-2.0-or-later
 
-/// Encode 12 data bits into a 23-bit Golay codeword (data in the high bits).
+/// Encode 12 data bits into a Golay (23,12) codeword in the 24-bit layout
+/// (data in the high bits, bit 0 is the unused parity position and is 0).
+///
+/// To decode the result with [`decode23127`], shift it right by one first:
+/// `decode23127(encode23127(v) >> 1)`.
 pub fn encode23127(data: u16) -> u32 {
     ENCODING_TABLE_23127[usize::from(data & 0xFFF)]
 }
@@ -16,7 +20,8 @@ pub fn encode24128(data: u16) -> u32 {
     ENCODING_TABLE_24128[usize::from(data & 0xFFF)]
 }
 
-/// Correct up to three errors in a 23-bit codeword and return the 12 data bits.
+/// Correct up to three errors in a 23-bit codeword (input in bits 22..0) and
+/// return the 12 data bits.
 pub fn decode23127(code: u32) -> u16 {
     let code = code & 0x7F_FFFF;
     let syndrome = get_syndrome_23127(code);

@@ -1,4 +1,5 @@
-//! FR-mode data (DT) blocks and the header frame payload.
+//! FR-mode data (DT) blocks, the header frame payload, VD1/VD2 data channel
+//! (DCH) callsigns and [`dch_content`].
 //!
 //! Copyright (C) 2016,2017,2020,2023,2025 Jonathan Naylor, G4KLX
 //! Copyright (C) 2016 Mathias Weyland, HB9FRV
@@ -206,6 +207,7 @@ pub fn read_vd2_dch(frame: &Frame) -> Option<[u8; 10]> {
 
 /// What a data channel frame carries, by data type and frame number.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[non_exhaustive]
 pub enum DchContent {
     /// Destination callsign (V/D mode 2, FN 0).
     Dest,
@@ -215,10 +217,12 @@ pub enum DchContent {
     Downlink,
     /// Uplink callsign (V/D mode 2, FN 3).
     Uplink,
-    /// Destination and source callsigns (V/D mode 1, FN 0).
+    /// Destination and source callsigns (V/D mode 1 or Data FR mode, FN 0).
     Csd1,
     /// Downlink and uplink callsigns (V/D mode 1, FN 1).
     DownlinkUplink,
+    /// Third callsign data block (Data FR mode, FN 1).
+    Csd3,
     /// Anything else.
     Other,
 }
@@ -230,7 +234,8 @@ pub fn dch_content(dt: Dt, fn_: u8) -> DchContent {
         (Dt::VdMode2, 1) => DchContent::Source,
         (Dt::VdMode2, 2) => DchContent::Downlink,
         (Dt::VdMode2, 3) => DchContent::Uplink,
-        (Dt::VdMode1, 0) => DchContent::Csd1,
+        (Dt::VdMode1 | Dt::DataFrMode, 0) => DchContent::Csd1,
+        (Dt::DataFrMode, 1) => DchContent::Csd3,
         (Dt::VdMode1, 1) => DchContent::DownlinkUplink,
         _ => DchContent::Other,
     }

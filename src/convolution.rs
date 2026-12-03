@@ -63,7 +63,7 @@ impl Viterbi {
         let mut dec = 0u64;
         for i in 0..NUM_OF_STATES_D2 {
             let j = i * 2;
-            let metric = u16::from((BRANCH_TABLE1[i] ^ s0) + (BRANCH_TABLE2[i] ^ s1));
+            let metric = u16::from(BRANCH_TABLE1[i] ^ s0) + u16::from(BRANCH_TABLE2[i] ^ s1);
             let (a, b) = (self.metrics[i], self.metrics[i + NUM_OF_STATES_D2]);
 
             let m0 = a.wrapping_add(metric);

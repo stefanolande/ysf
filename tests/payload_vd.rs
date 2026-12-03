@@ -62,7 +62,9 @@ fn dch_content_table() {
         (Dt::VdMode1, 0, Csd1),
         (Dt::VdMode1, 1, DownlinkUplink),
         (Dt::VdMode1, 2, Other),
-        (Dt::DataFrMode, 1, Other),
+        (Dt::DataFrMode, 0, Csd1),
+        (Dt::DataFrMode, 1, Csd3),
+        (Dt::DataFrMode, 2, Other),
         (Dt::VoiceFrMode, 0, Other),
     ] {
         assert_eq!(dch_content(dt, n), want);

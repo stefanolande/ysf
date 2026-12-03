@@ -2,7 +2,9 @@
 //!
 //! Layouts follow `YSFGateway/YSFNetwork.cpp` in G4KLX's YSFClients.
 //!
-//! Copyright (C) G4KLX. Rust port (C) 2026 Stefano Lande.
+//! Copyright (C) 2009-2014,2016,2017,2018,2020,2025 by Jonathan Naylor G4KLX
+//! Rust port (C) 2026 Stefano Lande
+//!
 //! SPDX-License-Identifier: GPL-2.0-or-later
 
 use crate::{CALLSIGN_LEN, Callsign, FRAME_LEN, Frame};
@@ -24,6 +26,7 @@ const OPTIONS_MIN_LEN: usize = TAG_LEN + CALLSIGN_LEN;
 
 /// Error parsing a datagram.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ParseError {
     /// Fewer bytes than the packet needs.
     TooShort,
@@ -31,7 +34,8 @@ pub enum ParseError {
     UnknownTag,
     /// More bytes than the packet allows.
     BadLength,
-    /// Options text longer than 36 bytes.
+    /// Options text longer than 36 bytes. Core parsing never returns this;
+    /// it is for extensions.
     TextTooLong,
 }
 
@@ -51,6 +55,7 @@ impl std::error::Error for ParseError {}
 
 /// Error writing a packet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WriteError {
     /// The output buffer is too small.
     BufferTooSmall,
@@ -73,7 +78,8 @@ impl std::error::Error for WriteError {}
 /// A packet type added on top of the core ones.
 pub trait Extension<'a>: Sized {
     /// Returns `None` if this extension does not claim the datagram.
-    /// It is asked before the core packet types.
+    /// It is asked before the core packet types, but only with buffers of
+    /// 4 bytes or more: shorter ones fail with `TooShort` first.
     fn parse(buf: &'a [u8]) -> Option<Result<Self, ParseError>>;
     /// Writes the packet to `out` and returns the number of bytes written.
     fn write(&self, out: &mut [u8]) -> Result<usize, WriteError>;
@@ -148,7 +154,8 @@ fn check_len(len: usize, want: usize) -> Result<(), ParseError> {
 }
 
 impl<'a, E: Extension<'a>> Packet<'a, E> {
-    /// Parses a datagram. The extension is asked first.
+    /// Parses a datagram. The extension is asked first, but only for buffers
+    /// of 4 bytes or more; shorter ones return `TooShort`.
     pub fn parse(buf: &'a [u8]) -> Result<Self, ParseError> {
         if buf.len() < TAG_LEN {
             return Err(ParseError::TooShort);
@@ -228,11 +235,14 @@ impl<'a, E: Extension<'a>> Packet<'a, E> {
                 if text.len() > OPTIONS_TEXT_MAX {
                     return Err(WriteError::TextTooLong);
                 }
+                if pad && out.len() < OPTIONS_PADDED_LEN {
+                    return Err(WriteError::BufferTooSmall);
+                }
                 let n = put(out, b"YSFO", &[&callsign.0, text])?;
                 if !pad {
                     return Ok(n);
                 }
-                // put() checked out.len() >= n; check the padded size too.
+                // Checked above: out.len() >= OPTIONS_PADDED_LEN.
                 out.get_mut(n..OPTIONS_PADDED_LEN)
                     .ok_or(WriteError::BufferTooSmall)?
                     .fill(b' ');

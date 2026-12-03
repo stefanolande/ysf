@@ -18,11 +18,11 @@ License: GPL-2.0-or-later (derived from G4KLX code).
 ```rust
 use ysf::{Callsign, Dt, Fich, Frame, Packet, payload};
 
-// Build a YSFD datagram: DG-ID 5, V/D mode 2, frame number 3.
+// Build a YSFD datagram: DG-ID 5, V/D mode 2, frame number 1.
 let mut fich = Fich::from_raw([0; 4]);
 fich.set_dg_id(5);
 fich.set_dt(Dt::VdMode2);
-fich.set_fn(3);
+fich.set_fn(1);
 let mut frame = Frame::new();
 frame.set_fich(&fich);
 let call = |s| Callsign::new(s).unwrap();
@@ -37,7 +37,7 @@ let pkt = Packet::<ysf::NoExtension>::Data {
 let mut buf = [0u8; 200];
 let n = pkt.write(&mut buf).unwrap();
 
-// Parse it, read the DG-ID from the FICH, rewrite the VD2 source DCH.
+// Parse it, read the DG-ID from the FICH, rewrite the VD2 source DCH (FN 1).
 if let Packet::Data { mut frame, .. } = Packet::<ysf::NoExtension>::parse(&buf[..n]).unwrap() {
     let fich = frame.fich().unwrap();
     assert_eq!(fich.dg_id(), 5);
@@ -54,7 +54,9 @@ if let Packet::Data { mut frame, .. } = Packet::<ysf::NoExtension>::parse(&buf[.
 The tests in `tests/` compare against vectors made by the original C++ code.
 `curl`, `make` and a C++17 compiler are needed:
 
-    make -C tools/golden clean fixtures
+```sh
+make -C tools/golden clean fixtures
+```
 
 This downloads the pinned MMDVMHost sources into `tools/golden/src/` (not committed)
 and rewrites `tests/fixtures/*.txt`. The output is deterministic.

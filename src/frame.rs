@@ -1,10 +1,16 @@
 //! 120-byte YSF frame: 5 bytes sync, 25 bytes FICH, 90 bytes payload.
 //!
+//! Constants port `YSFDefines.h`.
+//!
+//! Copyright (C) 2016,2017 by Jonathan Naylor G4KLX
+//! Rust port (C) 2026 Stefano Lande
+//!
 //! SPDX-License-Identifier: GPL-2.0-or-later
 
 use crate::{FICH_LEN, FRAME_LEN, SYNC, SYNC_LEN};
 
-const PAYLOAD_LEN: usize = FRAME_LEN - SYNC_LEN - FICH_LEN;
+/// Length of the payload area in bytes.
+pub const PAYLOAD_LEN: usize = FRAME_LEN - SYNC_LEN - FICH_LEN;
 
 /// A YSF frame.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
