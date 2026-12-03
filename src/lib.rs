@@ -5,3 +5,4 @@
 extern crate std;
 
 pub mod crc;
+pub mod golay;
