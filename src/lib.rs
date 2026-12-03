@@ -12,11 +12,13 @@ pub mod golay;
 pub mod callsign;
 pub mod fich;
 pub mod frame;
+pub mod network;
 pub mod payload;
 
 pub use callsign::{Callsign, CallsignError};
 pub use fich::{Cm, Dt, Fi, Fich, Mr};
 pub use frame::Frame;
+pub use network::{Extension, NoExtension, Packet, ParseError, WriteError};
 pub use payload::HeaderData;
 
 /// Length of a YSF frame in bytes.
