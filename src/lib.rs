@@ -4,5 +4,7 @@
 #[cfg(feature = "std")]
 extern crate std;
 
+mod bits;
+pub mod convolution;
 pub mod crc;
 pub mod golay;
