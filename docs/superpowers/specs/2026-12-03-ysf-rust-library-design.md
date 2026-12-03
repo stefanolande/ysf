@@ -1,6 +1,6 @@
 # `ysf` — a Rust library for Yaesu System Fusion: design
 
-Status: approved 2026-12-03. Changed after approval: extensible packet types, with Brandmeister as the first extension.
+Status: approved 2026-12-03. Changed after approval: extensible packet types. Later the owner moved the Brandmeister extension out of this crate, into the gateway project.
 Date: 2026-12-03
 
 ## Intent and why
@@ -154,11 +154,11 @@ It is not known if BM accepts the padded form. So `write` sends the exact text l
 
 *My call. Reason: both forms cost a few lines, and the gateway does not depend on an unknown BM behaviour.*
 
-### Brandmeister "YSF Direct" extension
+### Brandmeister "YSF Direct" packets: not in this crate
 
-The first extension is `Brandmeister`, in the module `network::brandmeister`, behind the cargo feature `brandmeister` (off by default). The feature is needed because the login hash adds the `sha2` dependency, and plain YSF users do not need it. This extension also shows that the extension mechanism works. The gateway uses `Packet<'a, Brandmeister>`.
+The owner decided that this crate has no Brandmeister code. The gateway project implements BM as an `Extension` (with its own `sha2` dependency). The library gives only the `Extension` trait and the core packets. The notes below are input for the gateway design.
 
-No public BM spec is known. The reference is the working Python gateway (`ysfd_protocol.py`, `YSFBMDirect.py`):
+The reference is the working Python gateway (`ysfd_protocol.py`, `YSFBMDirect.py`):
 
 | Packet | Direction | Layout (from the Python code) |
 |---|---|---|

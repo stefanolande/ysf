@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a `no_std` Rust crate `ysf` that encodes and decodes the YSF air-interface frame and the YSF network packets bit-exactly like G4KLX, with an extensible packet enum and a Brandmeister extension.
+**Goal:** Build a `no_std` Rust crate `ysf` that encodes and decodes the YSF air-interface frame and the YSF network packets bit-exactly like G4KLX, with an extensible packet enum.
 
 **Architecture:** A single library crate in a new repository. Low-level codecs (CRC, Golay, convolution) are ported from pinned MMDVMHost sources. FICH and payload sit on top of them. A generic `Packet<'a, E: Extension>` enum handles the network layer. Correctness is proven by golden-vector fixtures that a C++ harness generates from the pinned G4KLX code.
 
-**Tech Stack:** Rust (edition 2024, stable), `#![no_std]`, no `alloc`. Optional dependency: `sha2` (feature `brandmeister`). Test harness: C++17 + `make`, used only to generate fixtures.
+**Tech Stack:** Rust (edition 2024, stable), `#![no_std]`, no `alloc`. No dependencies. Test harness: C++17 + `make`, used only to generate fixtures.
 
 **Spec:** `docs/superpowers/specs/2026-12-03-ysf-rust-library-design.md` (copied into the new repository in Task 1).
 
@@ -14,7 +14,7 @@
 
 - License: `GPL-2.0-or-later`. Each ported file keeps the G4KLX copyright notice and adds "Rust port (C) 2026 Stefano Lande".
 - References, pinned: `g4klx/MMDVMHost` @ `348d65ac138162287d5987a1c2d2d09be1cb081b` (air interface); `g4klx/YSFClients` @ `b709e418f21000ebbad0b9599ff0158a7b216137` (`YSFGateway/YSFNetwork.cpp`, network packets). MMDVMHost wins when the two differ.
-- `#![no_std]`, no `alloc` in the library. Feature `std` adds only `impl std::error::Error`. Feature `brandmeister` adds the `sha2` dependency (`default-features = false`).
+- `#![no_std]`, no `alloc` in the library. Feature `std` adds only `impl std::error::Error`.
 - No other dependencies. No `bitvec`, no `nom`.
 - Library code never panics on input from outside (network bytes, frames). No `unwrap`, no unchecked indexing on such input.
 - Builds for `arm-unknown-linux-musleabihf` and `armv7-unknown-linux-musleabihf`.
@@ -51,7 +51,6 @@ src/frame.rs
 src/fich.rs
 src/payload.rs               FR-mode DT1/DT2 codec, header, VD1/VD2 DCH
 src/network/mod.rs           Extension, Packet, NoExtension, errors
-src/network/brandmeister.rs
 tests/common/mod.rs          fixture loader
 tests/fixtures/*.txt         generated, committed
 tests/*.rs                   one file per module
@@ -339,54 +338,20 @@ type P<'a> = Packet<'a>;
 
 ---
 
-### Task 10: Brandmeister extension
+### Task 10: Brandmeister extension — DROPPED
 
-**Files:** Create `src/network/brandmeister.rs`, `tests/brandmeister.rs` (`#![cfg(feature = "brandmeister")]`)
-
-**Interfaces:**
-- Consumes: `Extension`, `Packet`, `Callsign`, `ParseError`, `WriteError`.
-- Produces:
-
-```rust
-pub enum Brandmeister<'a> { Login { callsign: Callsign }, AckSalt { salt: [u8; 4] }, Ack, Nak { rest: &'a [u8] },
-                            Challenge { callsign: Callsign, hash: [u8; 32] } }
-impl<'a> Extension<'a> for Brandmeister<'a> { ... }
-impl Brandmeister<'_> { pub fn challenge(callsign: Callsign, salt: &[u8; 4], password: &[u8]) -> Self; } // hash = sha256(salt ‖ password)
-pub fn set_group(callsign: Callsign, tg: u32, out: &mut [u8]) -> Result<usize, WriteError>; // YSFO + callsign + "group=<tg>", no padding, no alloc
-pub type BmPacket<'a> = Packet<'a, Brandmeister<'a>>;
-```
-
-Parse rules: the tag is at offset 0. `YSFACK` with length 20 → `AckSalt` (salt = bytes 16..20). `YSFACK` with any other length → `Ack`. `YSFNAK` → `Nak` (bytes after the tag, raw). `YSFL` (14) → `Login`. `YSFK` (46) → `Challenge`. Anything else → `None`, so the core tags are parsed by `Packet`. Check `YSFACK`/`YSFNAK` (6 bytes) before 4-byte tags.
-
-- [ ] **Step 1: Write the failing tests**
-
-```rust
-#[test] fn ack_with_salt() { let mut b = [0u8; 20]; b[..6].copy_from_slice(b"YSFACK"); b[16..].copy_from_slice(&[1,2,3,4]);
-    assert!(matches!(BmPacket::parse(&b), Ok(Packet::Ext(Brandmeister::AckSalt { salt: [1,2,3,4] })))); }
-#[test] fn plain_ack_and_nak() { /* b"YSFACKN1ABC     " → Ack; b"YSFNAKxyz" → Nak { rest: b"xyz" } */ }
-#[test] fn challenge_bytes() { let c = Brandmeister::challenge(Callsign::new("N1ABC").unwrap(), &[0xDE,0xAD,0xBE,0xEF], b"secret");
-    let mut b = [0u8; 64]; let n = Packet::Ext(c).write(&mut b).unwrap(); assert_eq!(n, 46); assert_eq!(&b[..14], b"YSFKN1ABC     ");
-    /* bytes 14..46 == sha256(DEADBEEF ‖ "secret"); compute the expected value once with Python hashlib and put the hex in the test */ }
-#[test] fn login_bytes() { /* "YSFL" + callsign, 14 bytes, round trip */ }
-#[test] fn set_group_bytes() { let mut b = [0u8; 64]; let n = set_group(Callsign::new("N1ABC").unwrap(), 2231, &mut b).unwrap();
-    assert_eq!(&b[..n], b"YSFON1ABC     group=2231"); }
-#[test] fn core_packets_still_parse() { assert!(matches!(BmPacket::parse(b"YSFPBM        "), Ok(Packet::Poll { .. }))); }
-#[test] fn tag_must_be_at_start() { assert!(BmPacket::parse(b"xxYSFACKxxxxxxxxxxxx").is_err()); } // the Python code finds tags anywhere
-```
-
-- [ ] **Step 2:** `cargo test --features brandmeister --test brandmeister` → FAIL.
-- [ ] **Step 3:** implement. Write the decimal TG into the buffer without `alloc` (a small itoa into a `[u8; 10]`).
-- [ ] **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat: Brandmeister YSF Direct extension`.
+The owner moved the Brandmeister extension to the gateway project (2026-12-03). This crate has no `brandmeister` feature and no `sha2` dependency.
 
 ---
 
 ### Task 11: CI and cross-build
 
-**Files:** Create `.github/workflows/ci.yml`; modify `README.md`
+**Files:** Create `.github/workflows/ci.yml`; modify `README.md`, `Cargo.toml`
+
+- [ ] **Step 0: Remove the Brandmeister leftovers.** Delete the `brandmeister` feature and the `sha2` dependency from `Cargo.toml`, and the `brandmeister` line from the README. `cargo test --all-features` → PASS.
 
 - [ ] **Step 1: Write the workflow.** Jobs: `cargo fmt --check`; `cargo clippy --all-features -- -D warnings`; `cargo test` and `cargo test --all-features`; `cargo build --no-default-features --target thumbv7em-none-eabihf` (proves `no_std` without `alloc`); `cargo build --all-features --target arm-unknown-linux-musleabihf` and `armv7-unknown-linux-musleabihf` with `cross` or `cargo-zigbuild`.
 - [ ] **Step 2: Run the same commands locally.** Expected: all pass. Install the targets with `rustup target add` first.
-- [ ] **Step 3: Add the README sections** "Features" (`std`, `brandmeister`) and "Example" (parse a `YSFD`, read the DG-ID from the FICH, rewrite the VD2 source DCH; this example also goes in `src/lib.rs` as a doctest).
+- [ ] **Step 3: Add the README sections** "Features" (`std`) and "Example" (parse a `YSFD`, read the DG-ID from the FICH, rewrite the VD2 source DCH; this example also goes in `src/lib.rs` as a doctest).
 - [ ] **Step 4:** `cargo test --doc --all-features` → PASS.
 - [ ] **Step 5: Commit** `ci: tests, clippy, no_std and arm builds`.
