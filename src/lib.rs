@@ -12,10 +12,12 @@ pub mod golay;
 pub mod callsign;
 pub mod fich;
 pub mod frame;
+pub mod payload;
 
 pub use callsign::{Callsign, CallsignError};
 pub use fich::{Cm, Dt, Fi, Fich, Mr};
 pub use frame::Frame;
+pub use payload::HeaderData;
 
 /// Length of a YSF frame in bytes.
 pub const FRAME_LEN: usize = 120;
