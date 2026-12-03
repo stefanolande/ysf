@@ -18,6 +18,7 @@ pub fn encode24128(data: u16) -> u32 {
 
 /// Correct up to three errors in a 23-bit codeword and return the 12 data bits.
 pub fn decode23127(code: u32) -> u16 {
+    let code = code & 0x7F_FFFF;
     let syndrome = get_syndrome_23127(code);
     ((code ^ DECODING_TABLE_23127[syndrome as usize & 0x7FF]) >> 11) as u16
 }

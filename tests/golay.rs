@@ -45,3 +45,9 @@ fn round_trip_all_4096() {
         assert_eq!(decode23127(encode23127(v) >> 1), v);
     }
 }
+
+#[test]
+fn decode23127_out_of_range_input_returns() {
+    decode23127(0x80_0000);
+    decode23127(u32::MAX);
+}
